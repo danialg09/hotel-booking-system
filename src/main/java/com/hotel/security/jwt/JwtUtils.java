@@ -12,6 +12,7 @@ import javax.crypto.SecretKey;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.Date;
+import java.util.List;
 
 @Component
 @Slf4j
@@ -25,6 +26,29 @@ public class JwtUtils {
 
     private SecretKey getSignInKey() {
         return Keys.hmacShaKeyFor(secret.getBytes(StandardCharsets.UTF_8));
+    }
+
+    public Claims extractAllClaims(String token) {
+        return Jwts.parser()
+                .verifyWith(getSignInKey())
+                .build()
+                .parseSignedClaims(token)
+                .getPayload();
+    }
+
+    public Long getUserId(String token) {
+        Number id = extractAllClaims(token).get("userId", Number.class);
+        return id != null ? id.longValue() : null;
+    }
+
+    public String getEmail(String token) {
+        return extractAllClaims(token).get("email", String.class);
+    }
+
+    @SuppressWarnings("unchecked")
+    public List<String> getRoles(String token) {
+        List<String> roles = extractAllClaims(token).get("roles", List.class);
+        return roles != null ? roles : List.of();
     }
 
     public String generateToken(AppUserDetails userDetails) {
