@@ -11,7 +11,6 @@ import com.hotel.utils.BeanUtils;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.kafka.core.KafkaTemplate;
-import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -24,7 +23,6 @@ import java.util.List;
 public class UserServiceImpl implements UserService {
 
     private final UserRepository repository;
-    private final PasswordEncoder passwordEncoder;
     private final KafkaTemplate<String, Object> kafkaTemplate;
 
     @Value("${app.kafka.statisticsTopic}")
@@ -62,7 +60,9 @@ public class UserServiceImpl implements UserService {
     public User save(User user, RoleType role) {
         user = repository.save(user);
         user.setRoles(Collections.singleton(role));
-        user.setPassword(passwordEncoder.encode(user.getPassword()));
+        if (user.getPassword() == null || user.getPassword().isBlank()) {
+            user.setPassword("EXTERNAL_SSO_USER");
+        }
         User saved = repository.save(user);
         sendEvent(saved);
         return saved;
@@ -79,8 +79,6 @@ public class UserServiceImpl implements UserService {
     public User update(User user) {
         User existed = findById(user.getId());
         BeanUtils.copyNonNullProperties(user, existed);
-        existed = repository.save(existed);
-        existed.setPassword(passwordEncoder.encode(user.getPassword()));
         return repository.save(existed);
     }
 
@@ -93,20 +91,17 @@ public class UserServiceImpl implements UserService {
     @Override
     @Transactional
     public void syncUser(IncomingUserEvent event) {
-        // Ищем юзера. Если его нет — создаем пустую болванку с тем же ID, что и в Банке
         User user = repository.findById(event.userId())
                 .orElseGet(() -> {
                     User newUser = new User();
-                    newUser.setId(event.userId()); // ID должен строго совпадать с банковским!
+                    newUser.setId(event.userId());
                     return newUser;
                 });
 
-        // Обновляем данные
         user.setName(event.username());
         user.setEmail(event.email());
         user.setPassword("EXTERNAL_SSO_USER");
 
-        // Сохраняем (Spring Data JPA сам решит: сделать INSERT для нового или UPDATE для существующего)
         repository.save(user);
     }
 }
