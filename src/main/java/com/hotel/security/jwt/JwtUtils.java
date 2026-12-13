@@ -1,6 +1,5 @@
 package com.hotel.security.jwt;
 
-import com.hotel.security.AppUserDetails;
 import io.jsonwebtoken.*;
 import io.jsonwebtoken.security.Keys;
 import io.jsonwebtoken.security.SignatureException;
@@ -10,8 +9,6 @@ import org.springframework.stereotype.Component;
 
 import javax.crypto.SecretKey;
 import java.nio.charset.StandardCharsets;
-import java.time.Duration;
-import java.util.Date;
 import java.util.List;
 
 @Component
@@ -20,9 +17,6 @@ public class JwtUtils {
 
     @Value("${app.jwt.secret}")
     private String secret;
-
-    @Value("${app.jwt.tokenExpiration}")
-    private Duration tokenExpiration;
 
     private SecretKey getSignInKey() {
         return Keys.hmacShaKeyFor(secret.getBytes(StandardCharsets.UTF_8));
@@ -51,26 +45,8 @@ public class JwtUtils {
         return roles != null ? roles : List.of();
     }
 
-    public String generateToken(AppUserDetails userDetails) {
-        return generateTokenFromUsername(userDetails.getUsername());
-    }
-
-    public String generateTokenFromUsername(String username) {
-        return Jwts.builder()
-                .subject(username)
-                .issuedAt(new Date())
-                .expiration(new Date(new Date().getTime() + tokenExpiration.toMillis()))
-                .signWith(getSignInKey(), Jwts.SIG.HS512)
-                .compact();
-    }
-
     public String getUserName(String token) {
-        return Jwts.parser()
-                .verifyWith(getSignInKey())
-                .build()
-                .parseSignedClaims(token)
-                .getPayload()
-                .getSubject();
+        return extractAllClaims(token).getSubject();
     }
 
     public Boolean validateToken(String token) {
