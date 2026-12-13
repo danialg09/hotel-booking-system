@@ -2,7 +2,6 @@ package com.hotel.web.controller;
 
 import com.hotel.exception.AlreadyExistsException;
 import com.hotel.exception.EntityNotFoundException;
-import com.hotel.exception.RefreshTokenException;
 import com.hotel.web.dto.ErrorResponse;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
@@ -30,12 +29,6 @@ public class ExceptionController {
     @ExceptionHandler(AlreadyExistsException.class)
     public ErrorResponse alreadyExistsException(AlreadyExistsException e) {
         log.error(e.getLocalizedMessage());
-        return buildResponse(e);
-    }
-
-    @ExceptionHandler(value = RefreshTokenException.class)
-    @ResponseStatus(HttpStatus.UNAUTHORIZED)
-    public ErrorResponse refreshTokenException(RefreshTokenException e) {
         return buildResponse(e);
     }
 
